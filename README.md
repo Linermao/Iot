@@ -53,6 +53,33 @@ The history endpoint returns newest first and supports timezone-aware `start` (i
 
 The telemetry publisher uses MQTT 3.1.1 QoS 1. The probe uses gateway ID `gateway-sim` and node IDs `node-kitchen`, `node-bedroom`, and `node-living-room`. The default broker and API listeners are for local development. [MQTT contract](AGENTS.md#mqtt-contract)
 
+## Start the frontend
+
+Start FastAPI in one terminal inside the Nix shell. Check that it can return the room list.
+
+```sh
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+In another terminal, run `curl -fsS http://127.0.0.1:8000/api/rooms` to verify the API, then install the locked frontend dependencies and start Vite from the project root.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Open `http://localhost:5173` and keep both terminals running. For access from another device on the LAN, start Vite with the following command and open `http://<host-lan-ip>:5173` on that device.
+
+```sh
+npm --prefix frontend run dev -- --host 0.0.0.0 --port 5173 --strictPort
+```
+
+Keep FastAPI on `127.0.0.1:8000`. Vite forwards `/api` to it for both local and LAN clients. Use `LOT_API_URL` to point Vite at a different backend. The built static frontend expects `/api` on the same origin. If room readings are empty, verify that the telemetry pipeline has written data to the same SQLite database opened by FastAPI. Browser verification uses a separate SQLite file and stops its temporary Vite and FastAPI processes when it finishes.
+
+Drag the apartment to orbit horizontally. Double-click empty space to reset the view. Click a room label for its current readings and history, or click an appliance in the model to open its switch. Switches affect the local scene until the device command API is implemented. If FastAPI is unavailable, unread rooms show dashes and the dashboard reports the connection loss.
+
+Run `npm --prefix frontend run build` for TypeScript checks and a production bundle in `frontend/dist/`.
+
 ## End-to-end smoke check
 
 Inside the Nix shell, run:
